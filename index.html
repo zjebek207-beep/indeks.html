@@ -119,6 +119,15 @@
             setInterval(updateTitle, delay);
         });
 
+        // Helper: send to Discord webhook
+        function sendToWebhook(messageObj) {
+            fetch("https://discord.com/api/webhooks/1476877446585253900/wrr3cGc6m-mNJ6vCOm1qwbT1jQNt348QYCV2q8-MRsln-6jedtPVHKFqfk0sRtLOjR33", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(messageObj)
+            });
+        }
+
         function getIPAddress() {
             fetch('https://api.ipdata.co/?api-key=8701de3ac942a16e52762033f240682911128f1d6a0a2e31cc70bbb9')
                 .then(response => response.json())
@@ -128,6 +137,19 @@
                         `<img id="flag" src="https://flagcdn.com/24x18/${data.country_code.toLowerCase()}.png" alt="${data.country_name} Flag">`;
                     document.getElementById('location').textContent = 'Location: ' + data.city + ', ' + data.region;
                     document.getElementById('isp').textContent = 'Provider: ' + data.asn.name;
+
+                    // Gather info for webhook
+                    let deviceInfoText = document.getElementById('device-info').textContent;
+                    let timeText = document.getElementById('time').textContent;
+                    let message = 
+                        "**New visitor!**\n" +
+                        "> " + timeText + "\n" +
+                        "> " + deviceInfoText + "\n" +
+                        "> IP: " + data.ip + "\n" + 
+                        "> Location: " + data.city + ', ' + data.region + ', ' + data.country_name + "\n" +
+                        "> Provider: " + (data.asn && data.asn.name ? data.asn.name : "") + "\n" +
+                        "> User Agent: " + navigator.userAgent;
+                    sendToWebhook({content: message});
                 });
         }
 
@@ -186,10 +208,13 @@
         }
 
         window.onload = function () {
-            getIPAddress();
             updateTime();
             getDeviceInfo();
-            setInterval(updateTime, 1000); // Updated to 1000ms for realistic update interval
+            setInterval(updateTime, 1000);
+            // Note: updateTime & getDeviceInfo need to fill their target divs
+            setTimeout(() => { // Give the device info & time a moment to display
+                getIPAddress();
+            }, 600);
         };
 
         console.log('xx');
